@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">AIRIS</string>
+    <string name="a11y_desc">AIRIS uses this service only to perform touches, swipes and Back/Home on your behalf and to draw the air cursor over other apps. It does not read screen content.</string>
+</resources>
