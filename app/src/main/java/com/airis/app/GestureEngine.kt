@@ -63,7 +63,7 @@ class GestureEngine(private val p: Prefs) {
         val idx = ext(l, 8, 6); val mid = ext(l, 12, 10); val rng = ext(l, 16, 14); val pky = ext(l, 20, 18)
         val calibrating = calibUntil > 0
         if (calibrating) {
-            val x = mx(l[8].x); val y = l[8].y
+            val x = mx(l[8].x()); val y = l[8].y()
             cMinX = min(cMinX, x); cMaxX = max(cMaxX, x); cMinY = min(cMinY, y); cMaxY = max(cMaxY, y)
             if (now >= calibUntil) finishCalib()
         }
@@ -83,7 +83,7 @@ class GestureEngine(private val p: Prefs) {
 
     private fun free(l: List<NormalizedLandmark>, now: Long, cur: CursorView, idx: Boolean) {
         if (!idx && hasPos) { cur.mode = 0; return }
-        val tx = gx(l[8].x); val ty = gy(l[8].y)
+        val tx = gx(l[8].x()); val ty = gy(l[8].y())
         if (!hasPos) { cx = tx; cy = ty; hasPos = true }
         else {
             val dd = hypot(tx - cx, ty - cy) / hypot(W, H)
@@ -98,12 +98,12 @@ class GestureEngine(private val p: Prefs) {
         pinching = true; st = St.PENDING; t0 = now
         val a = hist.firstOrNull { it.t >= now - 130 }
         ax = a?.x ?: cx; ay = a?.y ?: cy
-        cx = ax; cy = ay; rx = gx(l[5].x); ry = gy(l[5].y)
+        cx = ax; cy = ay; rx = gx(l[5].x()); ry = gy(l[5].y())
         cur.mode = 1; cur.holdFrac = 0f; cur.cx = cx; cur.cy = cy
     }
 
     private fun pinch(s: AirisAccessibilityService, cur: CursorView, l: List<NormalizedLandmark>, now: Long) {
-        val dx = gx(l[5].x) - rx; val dy = gy(l[5].y) - ry
+        val dx = gx(l[5].x()) - rx; val dy = gy(l[5].y()) - ry
         val disp = hypot(dx, dy); val el = now - t0; val longMs = p.longPressMs
         val dragThr = 0.025f * W; val scrollThr = 0.08f * W / (p.gestureSens / 100f)
         when (st) {
