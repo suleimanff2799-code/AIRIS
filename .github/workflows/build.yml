@@ -34,10 +34,15 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: android-actions/setup-android@v3
+        with:
+          packages: |
+            platform-tools
+            platforms;android-34
+            build-tools;34.0.0
       - name: Download MediaPipe hand model
         run: |
           mkdir -p app/src/main/assets
-          curl -L --fail -o app/src/main/assets/hand_landmarker.task https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
+          curl -L --fail -o app/src/main/assets/hand_landmarker.task https://storage.googleapis.com/mediapipe-models/hand-landmarker/hand-landmarker/float16/1/hand_landmarker.task
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
