@@ -80,6 +80,7 @@ class VoiceController(private val svc: TrackingService, private val p: Prefs) {
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, p.offlineSpeech)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-US")
+            .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
         listening = true; AirisState.listening = true; AirisState.changed()
         try { r.startListening(i) } catch (e: Exception) { listening = false }
     }
@@ -100,25 +101,29 @@ class VoiceController(private val svc: TrackingService, private val p: Prefs) {
         }
         override fun onResults(b: Bundle?) {
             listening = false; AirisState.listening = false; AirisState.changed()
-            b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.let { handle(it) }
+            b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.takeIf { it.isNotEmpty() }?.let { handle(it) }
             h.postDelayed({ listen() }, 250)
         }
     }
 
-    private fun handle(raw: String) {
-        val t = raw.lowercase().trim()
+    private fun handle(all: List<String>) {
+        val c = all.map { it.lowercase().trim() }
+        AirisState.status = "HEARD: " + c[0]; AirisState.changed()
         val wake = p.wake.lowercase().trim()
-        val aliases = if (wake == "hi airis") listOf("hi airis", "hey airis", "hi iris", "hey iris", "hi aris", "hi eris") else listOf(wake)
-        val hit = aliases.firstOrNull { t.contains(it) }
+        val rx = if (wake == "hi airis")
+            Regex("^(?:ok(?:ay)?\\s+)?(?:(?:hi|hey|high|hay|hai)\\s+)?(?:airis|iris|aris|eris|harris|hairis|ayris|ares)\\b")
+        else Regex("^(?:ok(?:ay)?\\s+)?" + Regex.escape(wake))
         val now = SystemClock.uptimeMillis()
-        var rest = t
-        if (hit != null) {
-            rest = t.substringAfter(hit).trim(); awakeUntil = now + 12000
+        for (t in c) {
+            val m = rx.find(t) ?: continue
+            val rest = t.substring(m.range.last + 1).trim()
+            awakeUntil = now + 12000
             if (rest.isEmpty()) { say("Greetings."); return }
-        } else if (now > awakeUntil) return
-        if (rest.isBlank()) return
+            run(rest); return
+        }
+        if (now > awakeUntil) return
         awakeUntil = now + 12000
-        run(rest)
+        run(c[0])
     }
 
     private fun run(t: String) {
