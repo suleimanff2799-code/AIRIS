@@ -20,7 +20,7 @@ jobs:
         run: |
           mkdir -p _airis_extract
           unzip -q AIRIS.zip -d _airis_extract
-          cp -R _airis_extract/AIRIS/. .
+          rsync -a --exclude='.github/' _airis_extract/AIRIS/ ./
           rm -rf _airis_extract AIRIS.zip
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
