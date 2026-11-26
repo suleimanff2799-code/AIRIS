@@ -1,0 +1,48 @@
+name: Build AIRIS APK
+on:
+  push:
+    paths:
+      - 'AIRIS.zip'
+      - '.github/workflows/build.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Extract AIRIS source archive
+        if: ${{ hashFiles('AIRIS.zip') != '' }}
+        run: |
+          mkdir -p _airis_extract
+          unzip -q AIRIS.zip -d _airis_extract
+          cp -R _airis_extract/AIRIS/. .
+          rm -rf _airis_extract AIRIS.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Import AIRIS project source [skip ci]"
+            git push
+          fi
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Download MediaPipe hand model
+        run: |
+          mkdir -p app/src/main/assets
+          curl -L --fail -o app/src/main/assets/hand_landmarker.task https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Build debug APK
+        run: gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AIRIS-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
