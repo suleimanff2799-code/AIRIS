@@ -45,7 +45,18 @@ jobs:
       - name: Download MediaPipe hand model
         run: |
           mkdir -p app/src/main/assets
-          curl -L --fail -o app/src/main/assets/hand_landmarker.task https://storage.googleapis.com/mediapipe-models/hand-landmarker/hand-landmarker/float16/1/hand_landmarker.task
+          MODEL="app/src/main/assets/hand_landmarker.task"
+          GOOGLE_URL="https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task"
+          MIRROR_URL="https://github.com/sanderdesnaijer/mediapipe-model-mirrors/releases/download/v1/hand_landmarker.task"
+          if ! curl --retry 3 --retry-delay 2 -fL "$GOOGLE_URL" -o "$MODEL"; then
+            echo "Google model download failed; trying verified GitHub release mirror."
+            rm -f "$MODEL"
+            curl --retry 3 --retry-delay 2 -fL "$MIRROR_URL" -o "$MODEL"
+          fi
+          test -s "$MODEL"
+          test "$(stat -c%s "$MODEL")" -gt 1000000
+          unzip -t "$MODEL" >/dev/null
+          ls -lh "$MODEL"
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
